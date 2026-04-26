@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe AI</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --grid-color: #333333;
+            --x-color: #ff4d4d; /* Red */
+            --o-color: #00d2ff; /* Blue */
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        h1 { margin-bottom: 10px; }
+
+        .status {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            font-weight: bold;
+            height: 2rem;
+        }
+
+        /* The Grid - Hashtag Style */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 120px);
+            grid-template-rows: repeat(3, 120px);
+            gap: 10px;
+            background-color: var(--grid-color); /* This creates the grid lines */
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .cell {
+            width: 120px;
+            height: 120px;
+            background-color: var(--bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            font-weight: 900;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .cell:hover {
+            background-color: #f9f9f9;
+        }
+
+        .cell.x { color: var(--x-color); }
+        .cell.o { color: var(--o-color); }
+
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid var(--grid-color);
+            border-radius: 5px;
+            background-color: transparent;
+            color: var(--grid-color);
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--grid-color);
+            color: white;
+        }
+
+        .active-mode {
+            background-color: var(--grid-color);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Tic-Tac-Toe AI</h1>
+    <div id="status" class="status">Select a mode to start</div>
+
+    <div class="board" id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+
+    <div class="controls">
+        <button id="btn-chicken" onclick="startGame('chicken')">Scared Chicken Mode</button>
+        <button id="btn-difficult" onclick="startGame('difficult')">Difficult Mode</button>
+    </div>
+
+    <script>
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('status');
+        const btnChicken = document.getElementById('btn-chicken');
+        const btnDifficult = document.getElementById('btn-difficult');
+        
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let gameActive = false;
+        let currentMode = "";
+        const HUMAN = "O"; // Blue
+        const AI = "X";    // Red
+
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        function startGame(mode) {
+            board = ["", "", "", "", "", "", "", "", ""];
+            gameActive = true;
+            currentMode = mode;
+            
+            // UI Reset
+            cells.forEach(cell => {
+                cell.innerText = "";
+                cell.classList.remove('x', 'o');
+            });
+
+            btnChicken.classList.remove('active-mode');
+            btnDifficult.classList.remove('active-mode');
+
+            if (mode === 'chicken') {
+                btnChicken.classList.add('active-mode');
+                statusText.innerText = "Your Turn (O)";
+            } else {
+                btnDifficult.classList.add('active-mode');
+                statusText.innerText = "AI Thinking (X)...";
+                setTimeout(aiMove, 500); // AI Starts in difficult mode
+            }
+        }
+
+        function handleCellClick(e) {
+            const index = e.target.getAttribute('data-index');
+
+            if (board[index] !== "" || !gameActive) return;
+
+            // Player move
+            makeMove(index, HUMAN);
+
+            if (gameActive) {
+                statusText.innerText = "AI Thinking...";
+                setTimeout(aiMove, 600);
+            }
+        }
+
+        function makeMove(index, player) {
+            board[index] = player;
+            cells[index].innerText = player;
+            cells[index].classList.add(player.toLowerCase());
+            checkResult();
+        }
+
+        function aiMove() {
+            if (!gameActive) return;
+
+            let move;
+            if (currentMode === 'chicken') {
+                // Easy mode: Picks a random empty spot
+                let availableMoves = board.map((val, idx) => val === "" ? idx : null).filter(val => val !== null);
+                move = availableMoves[Math.floor(Math.random() * availableMoves.length)];
+            } else {
+                // Difficult mode: Minimax (Unbeatable)
+                move = getBestMove();
+            }
+
+            makeMove(move, AI);
+            if (gameActive) statusText.innerText = "Your Turn (O)";
+        }
+
+        // Minimax Algorithm for "Difficult Mode"
+        function getBestMove() {
+            let bestScore = -Infinity;
+            let move;
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === "") {
+                    board[i] = AI;
+                    let score = minimax(board, 0, false);
+                    board[i] = "";
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        function minimax(currBoard, depth, isMaximizing) {
+            let result = checkWinner();
+            if (result === AI) return 10;
+            if (result === HUMAN) return -10;
+            if (!currBoard.includes("")) return 0;
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (currBoard[i] === "") {
+                        currBoard[i] = AI;
+                        let score = minimax(currBoard, depth + 1, false);
+                        currBoard[i] = "";
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (currBoard[i] === "") {
+                        currBoard[i] = HUMAN;
+                        let score = minimax(currBoard, depth + 1, true);
+                        currBoard[i] = "";
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function checkWinner() {
+            for (let condition of winningConditions) {
+                const [a, b, c] = condition;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return board[a];
+                }
+            }
+            return null;
+        }
+
+        function checkResult() {
+            let winner = checkWinner();
+            if (winner) {
+                statusText.innerText = winner === AI ? "AI Wins (X)!" : "You Win (O)!";
+                gameActive = false;
+            } else if (!board.includes("")) {
+                statusText.innerText = "It's a Draw!";
+                gameActive = false;
+            }
+        }
+
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+    </script>
+</body>
+</html>
